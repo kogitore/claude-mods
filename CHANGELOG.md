@@ -1,0 +1,21 @@
+# Changelog
+
+Notable changes to the mods in this repo. Each mod carries its own `version` in its `plugin.json`; the marketplace offers an update only when that number changes, so bump it with the entry here.
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## tool-dots 0.1.0 - 2026-10-13
+
+### Added
+- `tool-dots`: collapses each run of consecutive tool calls into one line (`●●●●● tool_call: Bash ×3 · Read ×2`), one dot per call colored by state, no arguments or paths (c07d1cd).
+
+### Changed
+- Marketplace owner is kogitore (5773da1).
+
+## glamour-dark 0.1.0, tool-lines 0.1.0 - 2026-10-08
+
+### Added
+- Plugin marketplace so the mods install without cloning (bf42fa1); README notes that updates follow each mod's `plugin.json` version (d1674fb).
+- `glamour-dark` and `tool-lines`, forked from Tickloop/claude-mods; `tool-lines` caps the subject length of tool rows (86e97bf).
