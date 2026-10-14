@@ -142,7 +142,10 @@ export const register: Register = on => {
     const idsOf = (messages: readonly SessionMessage[]) => messages.flatMap(message => message.toolUses.map(use => use.tool_use_id))
     const { value: before = [] } = await $.state.get(keptRef)
     await $.state.set(keptRef, [...before, ...idsOf(e.messages)])
-    const compacted = await next(e)
+    const compacted = await next(e).catch(async error => {
+      await $.state.set(keptRef, before)
+      throw error
+    })
     await $.state.set(keptRef, compacted.skip === undefined ? idsOf(compacted.messages) : before)
     return compacted
   }).catch(($, e, next) => next(e))

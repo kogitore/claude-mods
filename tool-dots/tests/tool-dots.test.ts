@@ -139,6 +139,24 @@ test('a call a compaction kept has no slot and ends the run', () => {
   })
 })
 
+test('a kept call ends the run of the call before it with no text between', () => {
+  const slots = runsOf(
+    [
+      assistant(use('x')),
+      user(result('x')),
+      assistant(use('k1')),
+      user(result('k1')),
+      assistant(use('a', 'Read')),
+      user(result('a')),
+    ],
+    new Set(['k1']),
+  )
+  expect(slots).toEqual({
+    x: { members: [{ tool: 'Bash', status: 'done' }] },
+    a: { members: [{ tool: 'Read', status: 'done' }] },
+  })
+})
+
 test('without a kept set every call groups as before', () => {
   const slots = runsOf(keptView())
   expect(slots.k1).toEqual({
@@ -265,10 +283,21 @@ const compacting = {
   ],
 } as const
 
+// Every value the mod stores as `kept`, in order.
+function recordKept(on: On): unknown[] {
+  const writes: unknown[] = []
+  on('state.set', keptRef, (_$, e, next) => {
+    writes.push(e.value)
+    return next(e)
+  })
+  return writes
+}
+
 const drawnBy = async ($: Engine, id: string) => shown(await (await mountRow($, { ...BASH_ROW, tool_use_id: id })).drawn())
 
 test('after a compaction the calls it kept stay in their old run and the next call leads a new one', async ($, on) => {
   const session = serveSession($, on)
+  const writes = recordKept(on)
   on('session.compact', async () => {
     await session.replaceWith([
       prompt('summary'),
@@ -289,6 +318,8 @@ test('after a compaction the calls it kept stay in their old run and the next ca
   await $.session.compact(compacting as never)
   await session.call('toolu_4', 'Read')
 
+  // Held back while the compaction runs, then exactly what it kept.
+  expect(writes).toEqual([['toolu_0', 'toolu_1', 'toolu_2', 'toolu_3'], ['toolu_2', 'toolu_3']])
   expect(await drawnBy($, 'toolu_0')).toBe('●●●●tool_call: Skill ×2 · Write ×1 · Bash ×1')
   expect(await drawnBy($, 'toolu_2')).toBe('')
   expect(await drawnBy($, 'toolu_3')).toBe('')
@@ -297,11 +328,7 @@ test('after a compaction the calls it kept stay in their old run and the next ca
 
 test('a skipped compaction leaves the run as it was and restores what was kept', async ($, on) => {
   const session = serveSession($, on)
-  const writes: unknown[] = []
-  on('state.set', keptRef, (_$, e, next) => {
-    writes.push(e.value)
-    return next(e)
-  })
+  const writes = recordKept(on)
   on('session.compact', () => ({ skip: 'no' }) as never)
   await session.startRun()
   await $.session.compact(compacting as never)
@@ -311,6 +338,18 @@ test('a skipped compaction leaves the run as it was and restores what was kept',
   expect(writes).toEqual([['toolu_0', 'toolu_1', 'toolu_2', 'toolu_3'], []])
   expect(await drawnBy($, 'toolu_0')).toBe('●●●●●tool_call: Skill ×2 · Write ×1 · Bash ×1 · Read ×1')
   expect(await drawnBy($, 'toolu_4')).toBe('')
+})
+
+test('a compaction that fails still gives back what was kept', async ($, on) => {
+  const session = serveSession($, on)
+  const writes = recordKept(on)
+  on('session.compact', () => {
+    throw new Error('summary failed')
+  })
+  await session.startRun()
+  await $.session.compact(compacting as never).catch(() => undefined)
+
+  expect(writes).toEqual([['toolu_0', 'toolu_1', 'toolu_2', 'toolu_3'], []])
 })
 
 // MARK: Surfaces
