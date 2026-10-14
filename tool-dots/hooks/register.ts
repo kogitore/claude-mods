@@ -1,5 +1,5 @@
 import { read } from 'claude-code'
-import type { ApiMessage, EngineInterface, Register } from 'claude-code'
+import type { ApiMessage, EngineInterface, Register, SessionMessage } from 'claude-code'
 
 import type { RunMember, RunSlot } from '../types'
 
@@ -18,7 +18,8 @@ function statusOf(result: boolean | undefined): RunMember['status'] {
 // Splits the conversation into runs of consecutive tool calls and answers the slot of every call.
 // Text from the model and a real prompt from the person end a run. A tool_result message never does:
 // its reminder text is the engine's, not something said between calls. Thinking blocks are skipped.
-export function runsOf(messages: ApiMessage[]): Record<string, RunSlot> {
+// A call a compaction kept verbatim keeps the slot it had before and ends the run, so the first call after it leads a new one.
+export function runsOf(messages: ApiMessage[], kept: ReadonlySet<string> = new Set()): Record<string, RunSlot> {
   const errored = new Map<string, boolean>()
   for (const message of messages) {
     for (const block of message.content) {
@@ -38,6 +39,10 @@ export function runsOf(messages: ApiMessage[]): Record<string, RunSlot> {
       if (block.type === 'text' && String(block.text ?? '').trim() !== '') leader = undefined
       if (block.type !== 'tool_use') continue
       const id = String(block.id)
+      if (kept.has(id)) {
+        leader = undefined
+        continue
+      }
       const member: RunMember = { tool: String(block.name), status: statusOf(errored.get(id)) }
       if (leader === undefined) {
         leader = id
@@ -76,6 +81,7 @@ function countsOf(members: RunMember[]): Map<string, number> {
 // MARK: Index
 
 const slotRef = { plugin: 'tool-dots', key: 'slots' } as const
+const keptRef = { plugin: 'tool-dots', key: 'kept' } as const
 // What each call's slot was last written as, so a refresh writes only the slots that changed.
 const written = new Map<string, string>()
 let isRefreshing = false
@@ -95,7 +101,8 @@ async function refresh($: EngineInterface): Promise<void> {
       isStale = false
       const messages = await $.session.messages({ as: 'api' })
       if (!Array.isArray(messages)) return
-      for (const [id, slot] of Object.entries(runsOf(messages))) {
+      const { value: kept = [] } = await $.state.get(keptRef)
+      for (const [id, slot] of Object.entries(runsOf(messages, new Set(kept)))) {
         const json = JSON.stringify(slot)
         if (written.get(id) === json) continue
         await $.state.set({ ...slotRef, id }, slot)
@@ -126,6 +133,18 @@ export const register: Register = on => {
     const stored = await next(e)
     if (e.agentId === undefined) await refresh($)
     return stored
+  }).catch(($, e, next) => next(e))
+
+  // A compaction keeps a tail of calls verbatim, and its own rows reach the index before next settles.
+  // Until it settles every call it might keep stays out of the grouping; after, only the ones it did keep.
+  on('session.compact', async ($, e, next) => {
+    if (e.agentId !== undefined || e.trigger === 'precompute') return next(e)
+    const idsOf = (messages: readonly SessionMessage[]) => messages.flatMap(message => message.toolUses.map(use => use.tool_use_id))
+    const { value: before = [] } = await $.state.get(keptRef)
+    await $.state.set(keptRef, [...before, ...idsOf(e.messages)])
+    const compacted = await next(e)
+    await $.state.set(keptRef, compacted.skip === undefined ? idsOf(compacted.messages) : before)
+    return compacted
   }).catch(($, e, next) => next(e))
 
   // A resumed session already holds calls.

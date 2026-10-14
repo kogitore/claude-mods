@@ -5,6 +5,7 @@ export type RunSlot = { leader: string } | { members: RunMember[] }
 
 declare module 'claude-code' {
   interface PluginState {
-    'tool-dots': { slots: StateFamily<RunSlot> }
+    // `kept` holds the ids of the calls the last compaction kept verbatim; they keep their old run.
+    'tool-dots': { slots: StateFamily<RunSlot>; kept: string[] }
   }
 }

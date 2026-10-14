@@ -114,6 +114,43 @@ test('a call is running until its result arrives and errored when the result say
   })
 })
 
+// Messages a compaction kept verbatim: the tail of the old run, after the summary.
+const keptView = () => [
+  prompt('summary'),
+  assistant(use('k1')),
+  user(result('k1')),
+  assistant(use('k2', 'Write')),
+  user(result('k2')),
+  assistant(use('a', 'Read')),
+  user(result('a')),
+  assistant(use('b')),
+]
+
+test('a call a compaction kept has no slot and ends the run', () => {
+  const slots = runsOf(keptView(), new Set(['k1', 'k2']))
+  expect(slots).toEqual({
+    a: {
+      members: [
+        { tool: 'Read', status: 'done' },
+        { tool: 'Bash', status: 'running' },
+      ],
+    },
+    b: { leader: 'a' },
+  })
+})
+
+test('without a kept set every call groups as before', () => {
+  const slots = runsOf(keptView())
+  expect(slots.k1).toEqual({
+    members: [
+      { tool: 'Bash', status: 'done' },
+      { tool: 'Write', status: 'done' },
+      { tool: 'Read', status: 'done' },
+      { tool: 'Bash', status: 'running' },
+    ],
+  })
+})
+
 // MARK: ToolUse
 
 test('a leader draws its run as dots and per-tool counts', async ($, on) => {
@@ -176,6 +213,104 @@ test('session rows build the index that the rows read back', async ($, on) => {
   expect(shown(leader)).toBe('●●tool_call: Bash ×1 · Read ×1')
   expect(dotColors(leader)).toEqual(['success', 'warning'])
   expect(shown(await (await mountRow($, { ...BASH_ROW, tool_use_id: 'toolu_2' })).drawn())).toBe('')
+})
+
+// MARK: Compaction
+
+const keptRef = { plugin: 'tool-dots', key: 'kept' } as const
+
+const toolUse = (id: string, tool: string) => ({ tool_use_id: id, tool, input: {} })
+
+// The session's conversation, which the mod reads after each stored row. The hooks a test puts
+// beneath the mod go in before `startRun`, the first call that uses `$`.
+function serveSession($: Engine, on: On) {
+  let messages: object[] = []
+  on('session.messages', () => ({ value: messages }) as never)
+  const append = (type: 'assistant' | 'user', content: object[], door: string, origin: object) =>
+    ($.session as never as { append: (input: unknown) => Promise<unknown> }).append({
+      message: { type, role: type, content },
+      door,
+      origin,
+      uuid: crypto.randomUUID(),
+    })
+  const call = async (id: string, tool: string) => {
+    messages.push({ role: 'assistant', content: [use(id, tool)] })
+    await append('assistant', [use(id, tool)], 'response', { kind: 'model', model: 'm' })
+    messages.push({ role: 'user', content: [result(id)] })
+    await append('user', [result(id)], 'tool-result', { kind: 'tool', tool })
+  }
+  return {
+    call,
+    // One run of four answered calls, indexed through session rows.
+    startRun: async () => {
+      await call('toolu_0', 'Skill')
+      await call('toolu_1', 'Skill')
+      await call('toolu_2', 'Write')
+      await call('toolu_3', 'Bash')
+    },
+    // The compaction's own rows reach session.append while its next is still pending.
+    replaceWith: (view: object[]) => {
+      messages = view
+      return append('user', [{ type: 'text', text: 'summary' }], 'compaction', { kind: 'engine' })
+    },
+  }
+}
+
+const compacting = {
+  trigger: 'manual',
+  messages: [
+    { role: 'assistant', text: '', toolUses: [toolUse('toolu_0', 'Skill'), toolUse('toolu_1', 'Skill')] },
+    { role: 'assistant', text: '', toolUses: [toolUse('toolu_2', 'Write')] },
+    { role: 'assistant', text: '', toolUses: [toolUse('toolu_3', 'Bash')] },
+  ],
+} as const
+
+const drawnBy = async ($: Engine, id: string) => shown(await (await mountRow($, { ...BASH_ROW, tool_use_id: id })).drawn())
+
+test('after a compaction the calls it kept stay in their old run and the next call leads a new one', async ($, on) => {
+  const session = serveSession($, on)
+  on('session.compact', async () => {
+    await session.replaceWith([
+      prompt('summary'),
+      assistant(use('toolu_2', 'Write')),
+      user(result('toolu_2')),
+      assistant(use('toolu_3')),
+      user(result('toolu_3')),
+    ])
+    return {
+      messages: [
+        { role: 'user', text: 'summary', toolUses: [] },
+        { role: 'assistant', text: '', toolUses: [toolUse('toolu_2', 'Write')] },
+        { role: 'assistant', text: '', toolUses: [toolUse('toolu_3', 'Bash')] },
+      ],
+    } as never
+  })
+  await session.startRun()
+  await $.session.compact(compacting as never)
+  await session.call('toolu_4', 'Read')
+
+  expect(await drawnBy($, 'toolu_0')).toBe('●●●●tool_call: Skill ×2 · Write ×1 · Bash ×1')
+  expect(await drawnBy($, 'toolu_2')).toBe('')
+  expect(await drawnBy($, 'toolu_3')).toBe('')
+  expect(await drawnBy($, 'toolu_4')).toBe('●tool_call: Read ×1')
+})
+
+test('a skipped compaction leaves the run as it was and restores what was kept', async ($, on) => {
+  const session = serveSession($, on)
+  const writes: unknown[] = []
+  on('state.set', keptRef, (_$, e, next) => {
+    writes.push(e.value)
+    return next(e)
+  })
+  on('session.compact', () => ({ skip: 'no' }) as never)
+  await session.startRun()
+  await $.session.compact(compacting as never)
+  await session.call('toolu_4', 'Read')
+
+  // Everything the compaction might keep is held back while it runs, and given back once it is skipped.
+  expect(writes).toEqual([['toolu_0', 'toolu_1', 'toolu_2', 'toolu_3'], []])
+  expect(await drawnBy($, 'toolu_0')).toBe('●●●●●tool_call: Skill ×2 · Write ×1 · Bash ×1 · Read ×1')
+  expect(await drawnBy($, 'toolu_4')).toBe('')
 })
 
 // MARK: Surfaces

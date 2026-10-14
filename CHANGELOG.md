@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## tool-dots 0.1.1 - 2026-10-14
+
+### Fixed
+- `tool-dots`: a compaction no longer counts the calls it kept in two lines or folds the calls made after it into a line above its rows; kept calls stay in their old run and the first call after the compaction leads a new one.
+
 ## tool-dots 0.1.0 - 2026-10-13
 
 ### Added
