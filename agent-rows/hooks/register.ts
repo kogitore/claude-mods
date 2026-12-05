@@ -38,9 +38,10 @@ function plainText(value: string | undefined): string {
 
 export function modelShort(model: string): string {
   const match = MODEL_ID.exec(model)
-  if (!match) return model
-  const family = match[1]
-  return `${family.charAt(0).toUpperCase()}${family.slice(1)} ${match[2].replace(/-/g, '.')}`
+  const family = match?.[1]
+  const version = match?.[2]
+  if (family === undefined || version === undefined) return model
+  return `${family.charAt(0).toUpperCase()}${family.slice(1)} ${version.replace(/-/g, '.')}`
 }
 
 // MARK: Layout
@@ -99,14 +100,18 @@ function segmentsOf(agent: AgentInfo, nowMs: number): Segment[] {
   return segments
 }
 
-function paint(segments: Segment[], more: string): string {
-  let out = sgrFg(segments[0].bg) + LEFT
-  for (let i = 0; i < segments.length; i++) {
-    const segment = segments[i]
-    if (i > 0) out += sgrFg(segments[i - 1].bg) + sgrBg(segment.bg) + JOIN
+function paint(segments: readonly Segment[], more: string): string {
+  const first = segments[0]
+  const last = segments[segments.length - 1]
+  if (first === undefined || last === undefined) return more
+  let out = sgrFg(first.bg) + LEFT
+  let previous: Segment | undefined
+  for (const segment of segments) {
+    if (previous !== undefined) out += sgrFg(previous.bg) + sgrBg(segment.bg) + JOIN
     out += sgrBg(segment.bg) + sgrFg(segment.fg) + ` ${segment.text} `
+    previous = segment
   }
-  out += `\x1b[0m${sgrFg(segments[segments.length - 1].bg)}${RIGHT}\x1b[0m`
+  out += `\x1b[0m${sgrFg(last.bg)}${RIGHT}\x1b[0m`
   return more === '' ? out : `${out} ${more}`
 }
 
@@ -150,7 +155,7 @@ export function layout(agents: readonly AgentInfo[], rowIds: readonly string[], 
 let shownKey: string | undefined
 
 function keyOf(rows: Record<string, Row>): string {
-  return Object.keys(rows).filter(id => !rows[id].isHidden).sort().join('\0')
+  return Object.entries(rows).flatMap(([id, row]) => row.isHidden ? [] : [id]).sort().join('\0')
 }
 
 export const register: Register = on => {
