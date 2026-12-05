@@ -7,6 +7,7 @@ Make your claude code look and feel better. Easier to read so you miss fewer thi
 | `glamour-dark` | Draws the model's text replies with [glamour](https://github.com/charmbracelet/glamour)'s default dark style |
 | `tool-lines` | Draws each tool call as one compact `tool_call: Tool(input) - meta` line and hides its result block |
 | `tool-dots` | Collapses each run of consecutive tool calls (no reply text in between) into one line, `●●●●● tool_call: Bash ×3 · Read ×2`: one dot per call, colored by state, and no arguments or paths |
+| `agent-rows` | Draws each running subagent's row in the agent list as Catppuccin Mocha Powerline pills (`⬢ name (type) · task  ◆ model  ⬡ context  ⧖ elapsed`), shows the two oldest and folds the rest into `+N more`. Replaces the deprecated `subagentStatusLine` setting; needs a Nerd Font |
 
 > This is a fork of [Tickloop/claude-mods](https://github.com/Tickloop/claude-mods) that adds `tool-dots`. `tool-dots` and `tool-lines` both draw tool rows, so enable only one of them.
 

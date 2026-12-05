@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## agent-rows 0.1.0 - 2026-12-05
+
+### Added
+- `agent-rows`: draws each running or waiting subagent's row in the terminal's agent list as Powerline pills (identity and task, model, context gauge or token count, elapsed time), shows the two oldest and ends the second with `+N more`, hides the rest. Takes the place of the deprecated `subagentStatusLine` setting.
+
 ## tool-dots 0.1.1 - 2026-10-14
 
 ### Fixed
