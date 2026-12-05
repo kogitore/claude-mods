@@ -19,7 +19,7 @@ const sgr = /\x1b\[[0-9;:]*m/g
 const plain = (body: string) => body.replace(sgr, '')
 const text = (body: string) => plain(body).replace(/[\uE0B0\uE0B4\uE0B6]/g, ' ').trim()
 const hidden = { body: '', isHidden: true }
-const body = (patch: Partial<AgentInfo>) => layout([agent('a', patch)], ['a']).a.body
+const body = (patch: Partial<AgentInfo>) => layout([agent('a', patch)], ['a']).a!.body
 function parts(raw: string, ...expected: string[]) {
   const s = text(raw)
   let end = 0
@@ -41,11 +41,11 @@ test('selection, tie, more and determinism', () => {
   expect(Object.keys(r).sort()).toEqual([...ids].sort())
   for (const id of ids.filter(id => id !== 'z' && id !== 'a')) expect(r[id]).toEqual(hidden)
   for (const id of ['z', 'a']) {
-    expect(r[id].isHidden).toBe(false)
-    expect(r[id].body.length).toBeGreaterThan(0)
+    expect(r[id]!.isHidden).toBe(false)
+    expect(r[id]!.body.length).toBeGreaterThan(0)
   }
-  expect(text(r.a.body)).toMatch(/\+2 more$/)
-  expect(text(r.z.body)).not.toContain('more')
+  expect(text(r.a!.body)).toMatch(/\+2 more$/)
+  expect(text(r.z!.body)).not.toContain('more')
   expect(layout(agents, ids)).toEqual(r)
 })
 test('empty inputs and waiting visible without more', () => {
@@ -54,8 +54,8 @@ test('empty inputs and waiting visible without more', () => {
   expect(layout([agent('a')], [])).toEqual({})
   const r = layout([agent('a', { status: 'waiting' }), agent('b')], ['a', 'b'])
   for (const id of ['a', 'b']) {
-    expect(r[id].isHidden).toBe(false)
-    expect(text(r[id].body)).not.toContain('more')
+    expect(r[id]!.isHidden).toBe(false)
+    expect(text(r[id]!.body)).not.toContain('more')
   }
 })
 test('ordered body, context floors and rounds', () => {
@@ -120,7 +120,7 @@ test('modelShort families, dates, tags, nonmatches', () => {
     ['claude-fable-5', 'Fable 5'],
     ['gpt-5', 'gpt-5'], ['claude-other-4', 'claude-other-4'],
     ['claude-opus-latest', 'claude-opus-latest'],
-  ]) expect(api.modelShort!(input)).toBe(expected)
+  ] as const) expect(api.modelShort!(input)).toBe(expected)
 })
 
 type Props = AgentInfo & { rowIds: string[]; body?: string; isHidden: boolean }
@@ -172,7 +172,7 @@ test('hook list failure passes through, recovery replaces old data', async ($, o
 test('hook invalidates once on changed visible set, not order or body', async ($, on) => {
   let agents = [agent('a'), agent('b'), agent('c')]
   const h = host(on, () => agents)
-  const props = { ...agents[0], rowIds: ['a', 'b', 'c'], body: 'old', isHidden: true }
+  const props = { ...agents[0]!, rowIds: ['a', 'b', 'c'], body: 'old', isHidden: true }
   expect((await mount($, h, props)).isHidden).toBe(false)
   const baseline = h.invalidations.length
   agents = [agent('b', { startTime: now - 1, label: 'new' }), agent('a'), agent('c')]
