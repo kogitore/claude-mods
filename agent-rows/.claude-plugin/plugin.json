@@ -1,0 +1,6 @@
+{
+  "name": "agent-rows",
+  "version": "0.1.0",
+  "description": "Draws each running subagent's row in the agent list as Powerline pills",
+  "author": { "name": "kogitore" }
+}
