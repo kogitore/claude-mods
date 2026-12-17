@@ -22,6 +22,11 @@
       "name": "agent-rows",
       "source": "./agent-rows",
       "description": "Draws each running subagent's row in the agent list as Powerline pills"
+    },
+    {
+      "name": "prompt-band",
+      "source": "./prompt-band",
+      "description": "Draws your own prompts in the terminal transcript as a Catppuccin Mocha band"
     }
   ]
 }
