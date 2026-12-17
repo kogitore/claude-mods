@@ -1,0 +1,7 @@
+{
+  "name": "kogs-cc-ui",
+  "version": "0.0.0",
+  "description": "Kogitore's Claude Code interface mod: tool runs as dots, subagent rows as pills, your prompts as a band",
+  "types": "./types/index.d.ts",
+  "author": { "name": "kogitore" }
+}
