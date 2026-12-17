@@ -1,4 +1,0 @@
-{
-  "description": "The agent-rows hooks module",
-  "modules": ["./register.ts"]
-}

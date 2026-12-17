@@ -14,19 +14,9 @@
       "description": "Draws each tool call as one compact 'tool_call: Tool(input) - meta' line and hides its result block"
     },
     {
-      "name": "tool-dots",
-      "source": "./tool-dots",
-      "description": "Collapses each run of consecutive tool calls into one 'dots tool_call: Tool ×n' line with no arguments"
-    },
-    {
-      "name": "agent-rows",
-      "source": "./agent-rows",
-      "description": "Draws each running subagent's row in the agent list as Powerline pills"
-    },
-    {
-      "name": "prompt-band",
-      "source": "./prompt-band",
-      "description": "Draws your own prompts in the terminal transcript as a Catppuccin Mocha band"
+      "name": "kogs-cc-ui",
+      "source": "./kogs-cc-ui",
+      "description": "Kogitore's Claude Code interface mod: tool runs as dots, subagent rows as pills, your prompts as a band"
     }
   ]
 }

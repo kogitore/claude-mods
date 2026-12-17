@@ -80,8 +80,8 @@ function countsOf(members: RunMember[]): Map<string, number> {
 
 // MARK: Index
 
-const slotRef = { plugin: 'tool-dots', key: 'slots' } as const
-const keptRef = { plugin: 'tool-dots', key: 'kept' } as const
+const slotRef = { plugin: 'kogs-cc-ui', key: 'slots' } as const
+const keptRef = { plugin: 'kogs-cc-ui', key: 'kept' } as const
 // What each call's slot was last written as, so a refresh writes only the slots that changed.
 const written = new Map<string, string>()
 let isRefreshing = false
