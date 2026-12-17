@@ -14,7 +14,7 @@ In a long Claude Code transcript full of tool rows, the person's own prompts are
 The hook, for an event `e`:
 
 1. It calls `await next(e)` exactly once, with `e` unchanged, on every event it receives, before it decides anything else. Plugins beneath it (for example `tool-dots`, which tracks `isExpanded` from this event) must keep seeing every `UserMessage` render.
-2. When `e.surface` is not `terminal`, or `e.props.origin.kind` is neither `composer` nor `bridge`, or `clean(e.props.text)` has no character other than whitespace: it answers the result of that `next(e)` unchanged.
+2. When `e.surface` is not `terminal`, or `e.props.origin.kind` is neither `composer` nor `bridge`, or `clean(e.props.text)` has no character other than whitespace, or the band would pass the engine's cap of 100 000 characters of text in one rewrite (that is, `clean(e.props.text).length + 2 × columns + 1 > 100000`, lengths in UTF-16 code units): it answers the result of that `next(e)` unchanged.
 3. Else it answers the band and drops the result of `next(e)`.
 
 ## The band
@@ -56,7 +56,8 @@ Run each from the repo root and paste the real output.
 
 ## Invariants
 
-- States: an event with no `viewport`; `viewport.columns` 0, negative or fractional; an empty or whitespace-only text. Each is covered by a rule above.
+- States: an event with no `viewport`; `viewport.columns` 0, negative or fractional; an empty or whitespace-only text. Each is covered by a rule above. The test kit's `$.ui.mount` refuses a negative or fractional `columns`, so tests reach only absent, 0 and positive integers; the module still applies the fallback to the others.
+- Engine cap: a text at the boundary (`length + 2 × columns + 1` equal to 100000) draws the band; one code unit more passes through. Pending Yeee's ruling (proposed: pass through; the alternative is to cut the text so the band fits).
 - Kept: a plugin beneath sees each event once, unchanged, on every surface and every origin. Non-terminal surfaces and other origins get exactly the result of `next(e)`.
 - Repeated: the same event gives the same tree. `clean` is idempotent.
 - Old data: a message stored before origin stamps arrives as `unclassified` and keeps the engine's drawing.
