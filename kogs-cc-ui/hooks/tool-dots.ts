@@ -1,5 +1,5 @@
 import { read } from 'claude-code'
-import type { ApiMessage, EngineInterface, Register, SessionMessage } from 'claude-code'
+import type { ApiMessage, EngineInterface, Register, RenderElement, RenderInput, SessionMessage } from 'claude-code'
 
 import type { RunMember, RunSlot } from '../types'
 
@@ -124,6 +124,19 @@ function isCompact(surface: string): boolean {
   return surface === 'terminal' && !isExpandedView
 }
 
+export function noteExpanded($: EngineInterface, e: RenderInput<'UserMessage'>): void {
+  if (e.props.origin.kind !== 'composer' || e.surface !== 'terminal' || e.props.isExpanded === isExpandedView) return
+  isExpandedView = e.props.isExpanded
+  // Tool rows keep their last answer until asked again, so the switch has to redraw them.
+  $.ui.invalidate('ui.render')
+}
+
+export function wrapCompact($: EngineInterface, e: RenderInput<'UserMessage'>, body: RenderElement): RenderElement {
+  if (e.props.origin.kind !== 'composer' || e.surface !== 'terminal' || isExpandedView) return body
+  const { Box } = $.ui.resolve(e)
+  return Box({ flexDirection: 'column', marginBottom: 1, children: [body] })
+}
+
 // MARK: Hooks
 
 export const register: Register = on => {
@@ -155,17 +168,6 @@ export const register: Register = on => {
     const started = await next(e)
     await refresh($)
     return started
-  })
-
-  on('ui.render', { component: 'UserMessage', props: { origin: { kind: 'composer' } } }, async ($, e, next) => {
-    if (e.surface === 'terminal' && e.props.isExpanded !== isExpandedView) {
-      isExpandedView = e.props.isExpanded
-      // Tool rows keep their last answer until asked again, so the switch has to redraw them.
-      $.ui.invalidate('ui.render')
-    }
-    if (!isCompact(e.surface)) return next(e)
-    const { Box } = $.ui.resolve(e)
-    return Box({ flexDirection: 'column', marginBottom: 1, children: [await next(e)] })
   })
 
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {

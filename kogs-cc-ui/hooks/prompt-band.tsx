@@ -1,4 +1,4 @@
-import type { Register } from 'claude-code'
+import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 
 const BAND = '#45475a'
 const TEXT = '#cdd6f4'
@@ -33,43 +33,40 @@ function columnsOf(columns: number | undefined): number {
   return columns !== undefined && Number.isInteger(columns) && columns > 0 ? columns : 120
 }
 
-export const register: Register = on => {
-  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    const drawn = await next(e)
-    const text = clean(e.props.text)
-    const columns = columnsOf(e.viewport?.columns)
-    if (e.surface !== 'terminal' || (e.props.origin.kind !== 'composer' && e.props.origin.kind !== 'bridge') || isBlank(text) || text.length + 2 * columns + 1 > 100000) {
-      return drawn
-    }
-    const { Box, Text } = $.ui.resolve(e)
-    const edge = (glyph: string) => Box({
-      height: 1,
-      overflow: 'hidden',
-      children: [Text({ color: BAND, children: [glyph.repeat(columns)] })],
-    })
-    return Box({
-      flexDirection: 'column',
-      children: [
-        edge('▄'),
-        Box({
-          flexDirection: 'row',
-          backgroundColor: BAND,
-          paddingRight: 1,
-          children: [
-            Box({
-              width: 2,
-              flexShrink: 0,
-              children: [Text({ color: MAUVE, backgroundColor: BAND, children: ['›'] })],
-            }),
-            Box({
-              flexGrow: 1,
-              flexShrink: 1,
-              children: [Text({ color: TEXT, backgroundColor: BAND, children: [text] })],
-            }),
-          ],
-        }),
-        edge('▀'),
-      ],
-    })
+export function bandFor($: EngineInterface, e: RenderInput<'UserMessage'>): RenderElement | undefined {
+  const text = clean(e.props.text)
+  const columns = columnsOf(e.viewport?.columns)
+  if (e.surface !== 'terminal' || (e.props.origin.kind !== 'composer' && e.props.origin.kind !== 'bridge') || isBlank(text) || text.length + 2 * columns + 1 > 100000) {
+    return undefined
+  }
+  const { Box, Text } = $.ui.resolve(e)
+  const edge = (glyph: string) => Box({
+    height: 1,
+    overflow: 'hidden',
+    children: [Text({ color: BAND, children: [glyph.repeat(columns)] })],
+  })
+  return Box({
+    flexDirection: 'column',
+    children: [
+      edge('▄'),
+      Box({
+        flexDirection: 'row',
+        backgroundColor: BAND,
+        paddingRight: 1,
+        children: [
+          Box({
+            width: 2,
+            flexShrink: 0,
+            children: [Text({ color: MAUVE, backgroundColor: BAND, children: ['›'] })],
+          }),
+          Box({
+            flexGrow: 1,
+            flexShrink: 1,
+            children: [Text({ color: TEXT, backgroundColor: BAND, children: [text] })],
+          }),
+        ],
+      }),
+      edge('▀'),
+    ],
   })
 }
