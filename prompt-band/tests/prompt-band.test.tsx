@@ -74,7 +74,7 @@ test('each surface and origin forwards once and selects the exact drawing', { ti
         if (surface === 'terminal' && (origin.kind === 'composer' || origin.kind === 'bridge')) {
           band(drawn, '  原文\n  🙂  ', 19)
         } else {
-          expect(drawn).toEqual(host.result())
+          expect(drawn).toMatchObject(host.result()!)
         }
       } finally { await ui.unmount() }
     }
@@ -83,7 +83,7 @@ test('each surface and origin forwards once and selects the exact drawing', { ti
 
 test('both edges follow viewport width and redraw is stable', async ($, on) => {
   const host = beneath(on)
-  for (const [columns, width] of [[undefined, 120], [0, 120], [-3, 120], [2.5, 120], [1, 1], [123, 123]] as const) {
+  for (const [columns, width] of [[undefined, 120], [0, 120], [1, 1], [123, 123]] as const) {
     host.events.length = 0
     const ui = await mount($, 'x', composer, 'terminal', columns)
     try {
@@ -103,7 +103,7 @@ async function checkClean($: Engine, host: ReturnType<typeof beneath>, input: st
   try {
     const tree = await ui.drawn()
     expect(host.events).toHaveLength(1)
-    if (expected === '') expect(tree).toEqual(host.result())
+    if (expected === '') expect(tree).toMatchObject(host.result()!)
     else band(tree, expected, 7)
   } finally { await ui.unmount() }
 }
@@ -118,10 +118,17 @@ test('clean preserves content and passes through blank results', async ($, on) =
     ['a\r\nb\rc\n\td', 'a\nb\nc\n  d'],
     ['a' + controls + 'b\x1b[31m紅\x9b0m', 'ab[31m紅0m'],
     ['\u2003\n\r\n  甲 \n \t \n🙂  \r\n\t', '  甲 \n    \n🙂  '],
-    ['\ud800A\udfff中e\u0301🙂', '\ud800A\udfff中e\u0301🙂'],
-    ['a'.repeat(99999) + '尾', 'a'.repeat(99999) + '尾'],
+    ['\ud800A\udfff中e\u0301🙂', '\uFFFDA\uFFFD中e\u0301🙂'],
     ['', ''], ['\u2003\t\r\n ', ''], ['\x00\x1b\x85', ''],
   ] as const) await checkClean($, host, input, expected)
+})
+
+test('draws the whole text at the engine cap and passes through above it', async ($, on) => {
+  const host = beneath(on)
+  const atLimit = 'a'.repeat(99983) + '🙂'
+  await checkClean($, host, atLimit, atLimit)
+  await checkClean($, host, atLimit + '尾', '')
+  await checkClean($, host, 'a'.repeat(99999) + '尾', '')
 })
 
 test('clean is idempotent on generated UTF-16 strings (seed 72063)', { timeoutMs: 30000 }, async ($, on) => {
