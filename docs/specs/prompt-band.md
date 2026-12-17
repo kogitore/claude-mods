@@ -57,7 +57,7 @@ Run each from the repo root and paste the real output.
 ## Invariants
 
 - States: an event with no `viewport`; `viewport.columns` 0, negative or fractional; an empty or whitespace-only text. Each is covered by a rule above. The test kit's `$.ui.mount` refuses a negative or fractional `columns`, so tests reach only absent, 0 and positive integers; the module still applies the fallback to the others.
-- Engine cap: a text at the boundary (`length + 2 × columns + 1` equal to 100000) draws the band; one code unit more passes through. Pending Yeee's ruling (proposed: pass through; the alternative is to cut the text so the band fits).
+- Engine cap: a text at the boundary (`length + 2 × columns + 1` equal to 100000) draws the band; one code unit more passes through. Chosen: pass through, so the engine draws such a prompt as it would without the mod. The alternative, cutting the text so the band fits, was not taken: it would hide part of what the person sent.
 - Kept: a plugin beneath sees each event once, unchanged, on every surface and every origin. Non-terminal surfaces and other origins get exactly the result of `next(e)`.
 - Repeated: the same event gives the same tree. `clean` is idempotent.
 - Old data: a message stored before origin stamps arrives as `unclassified` and keeps the engine's drawing.

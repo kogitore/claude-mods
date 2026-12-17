@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## kogs-cc-ui 0.1.0 - 2026-12-17
+
+### Added
+- `kogs-cc-ui`: one interface mod that holds tool dots, agent rows and a new prompt band. The band draws each prompt you type or send from another device as a Catppuccin band with half-block edges; its look is borrowed from cih1120/catppuccin-prose (MIT). In the compact view the band sits above the tool dots with one blank row between them.
+
+### Removed
+- `tool-dots` and `agent-rows` as separate mods: their behaviour moved into `kogs-cc-ui` unchanged. Uninstall them before you install `kogs-cc-ui`. Tool runs kept by the old mod in an open session are not carried over.
+
 ## agent-rows 0.1.0 - 2026-12-05
 
 ### Added

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Fewer mods. The three interface mods of this repo that Yeee uses (`tool-dots`, `agent-rows`, `prompt-band`) become one mod, `kogs-cc-ui`: `kogs` the brand, `cc` because it runs only in Claude Code, `ui` because it changes how things look and nothing else. Functional mods (the dispatcher board) stay separate. Each feature keeps its behaviour; the one new rule is how the two hooks on the person's prompt row compose. `glamour-dark` and `tool-lines` are upstream code, not ours, and stay as they are.
+Fewer mods. The three interface mods of this repo that we use (`tool-dots`, `agent-rows`, `prompt-band`) become one mod, `kogs-cc-ui`: `kogs` the brand, `cc` because it runs only in Claude Code, `ui` because it changes how things look and nothing else. Functional mods (the dispatcher board) stay separate. Each feature keeps its behaviour; the one new rule is how the two hooks on the person's prompt row compose. `glamour-dark` and `tool-lines` are upstream code, not ours, and stay as they are.
 
 ## Layout
 
