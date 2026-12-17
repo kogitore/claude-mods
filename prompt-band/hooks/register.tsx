@@ -37,10 +37,10 @@ export const register: Register = on => {
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     const drawn = await next(e)
     const text = clean(e.props.text)
-    if (e.surface !== 'terminal' || (e.props.origin.kind !== 'composer' && e.props.origin.kind !== 'bridge') || isBlank(text)) {
+    const columns = columnsOf(e.viewport?.columns)
+    if (e.surface !== 'terminal' || (e.props.origin.kind !== 'composer' && e.props.origin.kind !== 'bridge') || isBlank(text) || text.length + 2 * columns + 1 > 100000) {
       return drawn
     }
-    const columns = columnsOf(e.viewport?.columns)
     const { Box, Text } = $.ui.resolve(e)
     const edge = (glyph: string) => Box({
       height: 1,
