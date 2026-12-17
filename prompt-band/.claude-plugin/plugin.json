@@ -1,5 +1,6 @@
 {
   "name": "prompt-band",
-  "version": "0.0.0",
-  "description": "Draws your own prompts in the terminal transcript as a Catppuccin Mocha band"
+  "version": "0.1.0",
+  "description": "Draws your own prompts in the terminal transcript as a Catppuccin Mocha band",
+  "author": { "name": "kogitore" }
 }
